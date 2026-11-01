@@ -1,0 +1,23 @@
+{
+  "name": "redirectional",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:firefox",
+    "build:firefox": "rm -rf dist/firefox && mkdir -p dist && cp -R public dist/firefox && cp platform/firefox/manifest.json dist/firefox/ && tsc",
+    "check": "tsc --noEmit",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src",
+    "lint": "NO_UPDATE_NOTIFIER=1 web-ext lint --source-dir dist/firefox",
+    "source": "mkdir -p web-ext-artifacts && rm -f web-ext-artifacts/source.zip && zip -qr web-ext-artifacts/source.zip README.md AGENTS.md package.json package-lock.json tsconfig.json .npmrc .prettierrc platform public src",
+    "upload": "npm run build:firefox && npm run lint && npm run source && NO_UPDATE_NOTIFIER=1 web-ext sign --source-dir dist/firefox --upload-source-code web-ext-artifacts/source.zip",
+    "release": "npm run upload -- --channel listed",
+    "sign": "npm run upload -- --channel unlisted"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.1",
+    "prettier": "3.9.10",
+    "typescript": "^7.0.2",
+    "web-ext": "^10.8.0"
+  }
+}

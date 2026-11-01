@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="91.5 0 599 599">
+  <!-- After El Lissitzky, "Beat the Whites with the Red Wedge" (1919).
+       Coordinates are measured from a 750×599 reproduction of the poster; the
+       viewBox crops it to the square holding the wedge and circle at their
+       original placement and scale. The lettering and small shapes are left
+       out, since they vanish at toolbar size. -->
+  <rect x="91.5" width="599" height="599" fill="#f4f4f2" />
+  <path d="M515.8 0H690.5V599H220.2Z" fill="#000" />
+  <circle cx="501.6" cy="362.5" r="180.9" fill="#f4f4f2" />
+  <path d="M194 93 99 280 498 359.5Z" fill="#fd0601" />
+</svg>

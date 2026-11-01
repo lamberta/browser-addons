@@ -1,0 +1,74 @@
+{
+  "facebook.com": {
+    "title": "Facebook: open Feeds instead of Home",
+    "description": "The algorithmic home feed and Reels go to recent posts from accounts you follow. On mobile, Reels go to Home.",
+    "rules": [
+      {
+        "match": "www.facebook.com/",
+        "target": "https://www.facebook.com/?filter=all&sk=h_chr"
+      },
+      {
+        "match": "www.facebook.com/reel/*",
+        "target": "https://www.facebook.com/?filter=all&sk=h_chr"
+      },
+      {
+        "match": "m.facebook.com/reel/*",
+        "target": "https://m.facebook.com/"
+      }
+    ]
+  },
+  "instagram.com": {
+    "title": "Instagram: open Following instead of Feed",
+    "description": "The algorithmic feed, Reels and Explore go to posts from accounts you follow.",
+    "rules": [
+      {
+        "match": "www.instagram.com/",
+        "target": "https://www.instagram.com/?variant=following"
+      },
+      {
+        "match": "www.instagram.com/reels/*",
+        "target": "https://www.instagram.com/?variant=following"
+      },
+      {
+        "match": "www.instagram.com/explore/*",
+        "target": "https://www.instagram.com/?variant=following"
+      }
+    ]
+  },
+  "tiktok.com": {
+    "title": "TikTok: open Following instead of For You",
+    "description": "The For You feed goes to videos from accounts you follow.",
+    "rules": [
+      {
+        "match": "www.tiktok.com/",
+        "target": "https://www.tiktok.com/following"
+      },
+      {
+        "match": "www.tiktok.com/foryou*",
+        "target": "https://www.tiktok.com/following"
+      }
+    ]
+  },
+  "youtube.com": {
+    "title": "YouTube: open Subscriptions instead of Home",
+    "description": "The algorithmic home page and Shorts go to your subscriptions.",
+    "rules": [
+      {
+        "match": "www.youtube.com/",
+        "target": "https://www.youtube.com/feed/subscriptions"
+      },
+      {
+        "match": "www.youtube.com/shorts/*",
+        "target": "https://www.youtube.com/feed/subscriptions"
+      },
+      {
+        "match": "m.youtube.com/",
+        "target": "https://m.youtube.com/feed/subscriptions"
+      },
+      {
+        "match": "m.youtube.com/shorts/*",
+        "target": "https://m.youtube.com/feed/subscriptions"
+      }
+    ]
+  }
+}

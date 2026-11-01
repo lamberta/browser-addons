@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirectional — Settings</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page">
+    <h1 class="title"><img class="logo" src="icon.svg" alt="" />Redirectional</h1>
+    <p class="intro">Use URL redirection rules to own your attention.</p>
+
+    <section id="access" class="card notice" hidden>
+      <p>
+        Firefox hasn't given this extension access to <strong id="access-hosts"></strong>,
+        so rules for those sites can't run yet.
+      </p>
+      <button type="button" id="grant">Grant access</button>
+    </section>
+
+    <section>
+      <h2>Add a rule</h2>
+      <form id="add-form" class="card">
+        <div class="field">
+          <label for="match">When I open</label>
+          <input id="match" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="www.youtube.com/" />
+          <p class="hint">
+            Matches exactly. End with <code>*</code> to include everything after it,
+            or start with <code>*.</code> to include subdomains.
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="action">Then</label>
+          <select id="action">
+            <option>send me to…</option>
+            <option data-target="https://wordnik.com/word-of-the-day">show the word of the day</option>
+            <option data-target="https://en.wikipedia.org/wiki/Special:RandomInCategory/Featured_articles">
+              show a random Wikipedia article
+            </option>
+            <option data-target="https://plato.stanford.edu/cgi-bin/encyclopedia/random">
+              show a random philosophy topic
+            </option>
+            <option data-target="/pages/blocked.html">block it</option>
+          </select>
+        </div>
+
+        <div class="field" id="target-field">
+          <label for="target">Destination</label>
+          <input id="target" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="www.youtube.com/feed/subscriptions" />
+        </div>
+
+        <p class="error" id="form-error" role="alert" hidden></p>
+        <button type="submit">Add rule</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>My rules</h2>
+      <ul id="sites" class="sites"></ul>
+      <p class="empty" id="empty" hidden>
+        No rules yet. Create your own, or add a suggestion below.
+      </p>
+    </section>
+
+    <section id="suggestions" hidden>
+      <h2>Suggestions</h2>
+      <ul id="suggestion-list" class="suggestions"></ul>
+      <p class="error" id="suggestion-error" role="alert" hidden></p>
+    </section>
+
+    <section>
+      <h2>Backup</h2>
+      <div class="actions">
+        <button type="button" id="export">Export</button>
+        <button type="button" id="import">Import…</button>
+      </div>
+      <input type="file" id="import-file" hidden />
+      <p id="backup-message" role="status" hidden></p>
+    </section>
+
+    <template id="suggestion-template">
+      <li class="card suggestion">
+        <div class="suggestion-body">
+          <p class="suggestion-title"></p>
+          <p class="hint suggestion-description"></p>
+        </div>
+        <button type="button" class="suggestion-add">Add</button>
+      </li>
+    </template>
+
+    <template id="site-template">
+      <li class="site">
+        <label class="toggle">
+          <input type="checkbox" class="site-enabled" />
+        </label>
+        <details class="site-body">
+          <summary>
+            <span class="site-name"></span>
+            <span class="site-status"></span>
+          </summary>
+          <ul class="site-rules"></ul>
+        </details>
+        <button type="button" class="delete">✕</button>
+      </li>
+    </template>
+
+    <template id="rule-template">
+      <li class="rule">
+        <code class="rule-match"></code>
+        <span class="rule-dest"></span>
+      </li>
+    </template>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
