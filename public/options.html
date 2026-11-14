@@ -72,7 +72,7 @@
       <p class="error" id="suggestion-error" role="alert" hidden></p>
     </section>
 
-    <section>
+    <section id="backup">
       <h2>Backup</h2>
       <div class="actions">
         <button type="button" id="export">Export</button>
@@ -104,14 +104,17 @@
           </summary>
           <ul class="site-rules"></ul>
         </details>
-        <button type="button" class="delete">✕</button>
+        <button type="button" class="delete site-delete">✕</button>
       </li>
     </template>
 
     <template id="rule-template">
       <li class="rule">
-        <code class="rule-match"></code>
-        <span class="rule-dest"></span>
+        <div class="rule-text">
+          <code class="rule-match"></code>
+          <span class="rule-dest"></span>
+        </div>
+        <button type="button" class="delete rule-delete">✕</button>
       </li>
     </template>
 

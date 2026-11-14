@@ -43,9 +43,8 @@ function readRule(entry: unknown, label: string): Result<Rule> {
 }
 
 /**
- * The file's sites, which replace the current ones. Rejects the whole file on
- * the first bad rule, so an import never half-happens. A site's `enabled`
- * defaults to on.
+ * The file's sites. Rejects the whole file on the first bad rule, so an import
+ * never half-happens. A site's `enabled` defaults to on.
  */
 export function importSites(text: string): Result<Sites> {
   let file: unknown;
@@ -62,6 +61,11 @@ export function importSites(text: string): Result<Sites> {
   const seen = new Set<string>();
 
   for (const [name, value] of Object.entries(entries)) {
+    // Sites are looked up by name on plain objects, where a name every object
+    // already has, such as "constructor", would find something else.
+    if (name.trim() === "" || name in Object.prototype)
+      return err(`"${name}" can't be used as a site name.`);
+
     const site: Record<string, unknown> = isRecord(value) ? value : {};
     const enabled = site["enabled"] ?? true;
     if (typeof enabled !== "boolean")

@@ -20,13 +20,16 @@ function isRule(value: unknown): value is Rule {
   );
 }
 
+/** A site only exists while it has rules, so one with none left is dropped. */
 function parseSite(value: unknown): Site | undefined {
   if (!isRecord(value)) return undefined;
-  const { enabled, resumeAt, rules } = value;
-  if (typeof enabled !== "boolean" || !Array.isArray(rules)) return undefined;
+  const { enabled, resumeAt, rules: stored } = value;
+  const rules = Array.isArray(stored) ? stored.filter(isRule) : [];
+  if (typeof enabled !== "boolean" || rules.length === 0) return undefined;
 
-  const site = { enabled, rules: rules.filter(isRule) };
-  return typeof resumeAt === "number" ? { ...site, resumeAt } : site;
+  return typeof resumeAt === "number"
+    ? { enabled, resumeAt, rules }
+    : { enabled, rules };
 }
 
 function parseSites(value: unknown): Sites {

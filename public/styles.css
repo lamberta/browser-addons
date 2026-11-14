@@ -99,7 +99,7 @@ button:hover { border-color: var(--muted); }
 }
 .site.is-off { opacity: 0.45; }
 .site .toggle { display: flex; height: 1.5em; align-items: center; }
-.site .delete { margin: -0.5rem 0; }
+.site-delete { margin: -0.5rem 0; }
 .site-body { flex: 1; min-width: 0; }
 .site-body summary { cursor: pointer; }
 .site-body summary::marker { color: var(--muted); }
@@ -112,34 +112,50 @@ button:hover { border-color: var(--muted); }
 }
 
 .site-rules { list-style: none; margin: 0.5rem 0 0; padding: 0 0 0 1rem; }
-.rule { padding: 0.3rem 0; font-size: 13px; }
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  font-size: 13px;
+}
+.rule-text { flex: 1; min-width: 0; }
+.rule-delete { padding: 0 0.4rem; }
 /* URLs carry <wbr> after each slash; `anywhere` is only the fallback for a
    single segment too long to fit. */
 .rule-match { display: block; overflow-wrap: anywhere; }
 .rule-dest { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .rule-dest.is-block { color: var(--danger); font-weight: 600; }
 
-/* "Turn youtube.com off?" — a card on its own line under the site (the row
-   wraps), set in to line up with the name so it reads as being about this
-   site. 2.75rem is the switch's width plus the row's gap. */
-.turn-off {
-  width: calc(100% - 2.75rem);
-  margin-left: 2.75rem;
+/* A question card: "Turn youtube.com off?", "Delete youtube.com…?", or which
+   destinations an import keeps. */
+.ask {
   padding: 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 13px;
 }
-.turn-off p { margin: 0 0 0.25rem; font-weight: 600; }
-.turn-off label {
+.ask p { margin: 0 0 0.5rem; font-weight: 600; }
+.ask label {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.5rem;
   font-weight: normal;
 }
-.turn-off input { margin: 0; accent-color: var(--fg); }
+.ask input { margin: 0; accent-color: var(--fg); }
+/* Under a site, on its own line (the row wraps), set in to line up with the
+   name so it reads as being about this site. 2.75rem is the switch's width
+   plus the row's gap. */
+.site .ask { width: calc(100% - 2.75rem); margin-left: 2.75rem; }
+#backup .ask { margin-top: 0.75rem; }
+.clashes {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
 
 .delete { border-color: transparent; background: none; color: var(--muted); }
 .delete:hover { color: var(--danger); }
@@ -162,10 +178,3 @@ button:hover { border-color: var(--muted); }
   text-align: center;
 }
 .blocked h1 { font-size: 2rem; font-weight: 500; margin: 0; }
-
-.sr-only {
-  position: absolute;
-  width: 1px; height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}

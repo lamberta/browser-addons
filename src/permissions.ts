@@ -37,13 +37,22 @@ export function requestPermissions(
   return browser.permissions.request({ origins: originsOf(rules) });
 }
 
+/**
+ * Access to every site. No rule asks for it, so if it's granted, the user chose
+ * that in Firefox's add-ons manager, and it isn't ours to hand back.
+ */
+const isAllSites = (origin: string): boolean =>
+  origin === "<all_urls>" || /^(\*|https?):\/\/\*\/\*$/.test(origin);
+
 /** Hands back access to any site no remaining rule needs. */
 export async function releaseUnusedOrigins(
   rules: readonly Rule[],
 ): Promise<void> {
   const required = new Set(originsOf(rules));
   const { origins = [] } = await browser.permissions.getAll();
-  const stale = origins.filter((origin) => !required.has(origin));
+  const stale = origins.filter(
+    (origin) => !required.has(origin) && !isAllSites(origin),
+  );
   if (stale.length === 0) return;
 
   try {

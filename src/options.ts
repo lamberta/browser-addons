@@ -5,16 +5,19 @@ import {
   requestPermissions,
 } from "./permissions.ts";
 import { parseRule } from "./matching.ts";
-import { rulesToAdd, SUGGESTIONS } from "./suggestions.ts";
+import { offered, rulesOf } from "./suggestions.ts";
 import { exportSites, importSites } from "./backup.ts";
 import {
   allRules,
+  clashes,
   switchOff,
   switchOn,
   withAdded,
+  withImported,
+  withoutRule,
   withoutSite,
 } from "./sites.ts";
-import { must, wrappableUrl } from "./dom.ts";
+import { ask, must, wrappableUrl } from "./dom.ts";
 import { wireSiteSwitch } from "./toggle.ts";
 import type { Suggestion } from "./suggestions.ts";
 import type { Rule, RuleDraft, Site, Sites } from "./types.ts";
@@ -34,6 +37,7 @@ const accessNotice = must<HTMLElement>("#access");
 const accessHosts = must<HTMLElement>("#access-hosts");
 const exportButton = must<HTMLButtonElement>("#export");
 const importInput = must<HTMLInputElement>("#import-file");
+const backupSection = must<HTMLElement>("#backup");
 const backupMessage = must<HTMLElement>("#backup-message");
 
 /** Matches the "block it" option's data-target in options.html. */
@@ -99,20 +103,13 @@ function renderSuggestion(suggestion: Suggestion): HTMLLIElement {
 
   must<HTMLButtonElement>(".suggestion-add", node).addEventListener(
     "click",
-    () => {
-      // Worked out at click time, against the rules as they are now.
-      void addRules(rulesToAdd(suggestion, allRules(sites)), suggestionError);
-    },
+    () => void addRules(rulesOf(suggestion), suggestionError),
   );
   return node;
 }
 
-/** Shows only suggestions with something left to add. */
 function renderSuggestions(): void {
-  const rules = allRules(sites);
-  const pending = SUGGESTIONS.filter(
-    (suggestion) => rulesToAdd(suggestion, rules).length > 0,
-  );
+  const pending = offered(allRules(sites));
   suggestionList.replaceChildren(...pending.map(renderSuggestion));
   suggestionsSection.hidden = pending.length === 0;
 }
@@ -135,6 +132,15 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const parsed = parseRule(readDraft());
   if (!parsed.ok) return show(formError, parsed.error);
+
+  // One rule per address: two would leave it to Firefox which one applies.
+  const { match } = parsed.value;
+  if (allRules(sites).some((rule) => rule.match === match)) {
+    return show(
+      formError,
+      `You already have a rule for ${match}. Delete it first to change where it goes.`,
+    );
+  }
   void addRules([parsed.value], formError).then((added) => {
     if (!added) return;
     form.reset();
@@ -184,10 +190,10 @@ function statusOf(site: Site): string {
     : `${rules} · back on at ${timeOf(site.resumeAt)}`;
 }
 
-async function deleteSite(name: string): Promise<void> {
-  const remaining = withoutSite(sites, name);
-  await setSites(remaining);
-  await releaseUnusedOrigins(allRules(remaining));
+/** Saves `next` and hands back site access no remaining rule needs. */
+async function saveSites(next: Sites): Promise<void> {
+  await setSites(next);
+  await releaseUnusedOrigins(allRules(next));
 }
 
 function renderRule(rule: Rule): HTMLLIElement {
@@ -206,6 +212,13 @@ function renderRule(rule: Rule): HTMLLIElement {
       ...wrappableUrl(withoutScheme(rule.target)),
     );
   }
+
+  const remove = must<HTMLButtonElement>(".rule-delete", node);
+  remove.setAttribute("aria-label", `Delete ${rule.match}`);
+  remove.addEventListener(
+    "click",
+    () => void saveSites(withoutRule(sites, rule.match)),
+  );
   return node;
 }
 
@@ -233,9 +246,17 @@ function renderSite([name, site]: [string, Site]): HTMLLIElement {
     `${name} on`,
   );
 
-  const remove = must<HTMLButtonElement>(".delete", node);
+  // Asks first, since it takes every rule in the site with it.
+  const remove = must<HTMLButtonElement>(".site-delete", node);
   remove.setAttribute("aria-label", `Delete ${name}`);
-  remove.addEventListener("click", () => void deleteSite(name));
+  remove.addEventListener("click", () =>
+    ask(node, {
+      text: `Delete ${name} and its ${count(site.rules.length)}?`,
+      yes: "Delete",
+      no: "Keep it",
+      onYes: () => void saveSites(withoutSite(sites, name)),
+    }),
+  );
 
   return node;
 }
@@ -278,21 +299,67 @@ importInput.addEventListener("change", () => {
   importFile(file).catch((error: unknown) => report(describe(error), true));
 });
 
+/** Whether the file's destinations should replace yours for `differing`. */
+function askWhichToKeep(differing: readonly Rule[]): Promise<boolean> {
+  const patterns = document.createElement("ul");
+  patterns.className = "clashes";
+  patterns.append(
+    ...differing.map((rule) => {
+      const item = document.createElement("li");
+      item.append(...wrappableUrl(rule.match));
+      return item;
+    }),
+  );
+
+  return new Promise((resolve) =>
+    ask(backupSection, {
+      text: `The file sends ${count(differing.length)} you have somewhere else:`,
+      extra: [patterns],
+      yes: "Use the file's",
+      no: "Keep mine",
+      onYes: () => resolve(true),
+      onNo: () => resolve(false),
+    }),
+  );
+}
+
 /**
- * Replaces every rule with the file's. Doesn't ask for site access: reading the
- * file is async, so by the time the sites are known Firefox no longer counts
- * the click as a user gesture. The access banner offers Grant instead.
+ * Adds the file's rules to yours, asking which to keep where both have a
+ * pattern with different destinations. A file that doesn't check out changes
+ * nothing. Doesn't ask for site access: reading the file is async, so by the
+ * time the sites are known Firefox no longer counts the click as a user
+ * gesture. The access banner offers Grant instead.
  */
 async function importFile(file: File): Promise<void> {
+  // A new file drops any question left open about the last one.
+  backupSection.querySelector(".ask")?.remove();
   const result = importSites(await file.text());
   if (!result.ok) return report(result.error, true);
+  const incoming = result.value;
 
-  const rules = allRules(result.value);
-  await setSites(result.value);
-  await releaseUnusedOrigins(rules);
+  show(backupMessage, null);
+  const differing = clashes(sites, incoming);
+  const useFile = differing.length > 0 && (await askWhichToKeep(differing));
 
-  const parts = [`Replaced your rules with the file's ${count(rules.length)}.`];
-  if ((await missingOrigins(rules)).length > 0) {
+  // Counted against the rules as they are now, after any wait for an answer.
+  const have = new Set(allRules(sites).map((rule) => rule.match));
+  const added = allRules(incoming).filter((rule) => !have.has(rule.match));
+  const changed = clashes(sites, incoming).length;
+  await setSites(withImported(sites, incoming, useFile));
+
+  const parts = [
+    added.length === 0
+      ? "The file had no new rules."
+      : `Added ${count(added.length)} from the file.`,
+  ];
+  if (changed > 0) {
+    parts.push(
+      useFile
+        ? `Changed ${count(changed)} to the file's destinations.`
+        : `Kept your ${count(changed)}.`,
+    );
+  }
+  if ((await missingOrigins(added)).length > 0) {
     parts.push("Some sites need access: choose Grant access at the top.");
   }
   report(parts.join(" "));

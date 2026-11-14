@@ -1,17 +1,22 @@
 {
   "name": "redirectional",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "npm run build:firefox",
     "build:firefox": "rm -rf dist/firefox && mkdir -p dist && cp -R public dist/firefox && cp platform/firefox/manifest.json dist/firefox/ && tsc",
     "check": "tsc --noEmit",
-    "format": "prettier --write src",
-    "format:check": "prettier --check src",
+    "format": "prettier --write src test",
+    "format:check": "prettier --check src test",
     "lint": "NO_UPDATE_NOTIFIER=1 web-ext lint --source-dir dist/firefox",
-    "source": "mkdir -p web-ext-artifacts && rm -f web-ext-artifacts/source.zip && zip -qr web-ext-artifacts/source.zip README.md AGENTS.md package.json package-lock.json tsconfig.json .npmrc .prettierrc platform public src",
-    "upload": "npm run build:firefox && npm run lint && npm run source && NO_UPDATE_NOTIFIER=1 web-ext sign --source-dir dist/firefox --upload-source-code web-ext-artifacts/source.zip",
-    "release": "npm run upload -- --channel listed",
+    "test": "npm run build:firefox && node --test test/*.test.mjs",
+    "source": "mkdir -p web-ext-artifacts && rm -f web-ext-artifacts/source.zip && zip -qr web-ext-artifacts/source.zip LICENSE README.md RELEASING.md AGENTS.md package.json package-lock.json tsconfig.json .npmrc .prettierrc platform public src test",
+    "upload": "npm test && npm run lint && npm run source && NO_UPDATE_NOTIFIER=1 web-ext sign --source-dir dist/firefox --upload-source-code web-ext-artifacts/source.zip",
+    "release": "npm run upload -- --channel listed --approval-timeout 0",
     "sign": "npm run upload -- --channel unlisted"
   },
   "devDependencies": {

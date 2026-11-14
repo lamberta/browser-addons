@@ -15,32 +15,31 @@ export interface Suggestion {
 /**
  * From `suggestions.json`, which holds one bundle per site, keyed by the site
  * it fills, in the order they're shown. The build checks the file's shape
- * against `Suggestion`; `rulesToAdd` checks each rule like typed input.
+ * against `Suggestion`; `rulesOf` checks each rule like typed input.
  */
 const file: Readonly<Record<string, Suggestion>> = bundles;
 export const SUGGESTIONS: readonly Suggestion[] = Object.values(file);
 
-/**
- * The rules adding `suggestion` would create, parsed exactly like typed input.
- * Patterns already in `existing` are skipped, whatever their target, so adding
- * never duplicates a rule. Empty means the suggestion is fully added.
- */
-export function rulesToAdd(
-  suggestion: Suggestion,
-  existing: readonly Rule[],
-): Rule[] {
-  const taken = new Set(existing.map((rule) => rule.match));
-  const added: Rule[] = [];
-
-  for (const draft of suggestion.rules) {
+/** `suggestion`'s rules, parsed exactly like typed input. */
+export function rulesOf(suggestion: Suggestion): Rule[] {
+  return suggestion.rules.flatMap((draft) => {
     const parsed = parseRule(draft);
-    if (!parsed.ok) {
-      console.error(
-        `Skipping malformed suggestion "${draft.match}": ${parsed.error}`,
-      );
-      continue;
-    }
-    if (!taken.has(parsed.value.match)) added.push(parsed.value);
-  }
-  return added;
+    if (parsed.ok) return [parsed.value];
+    console.error(
+      `Skipping malformed suggestion "${draft.match}": ${parsed.error}`,
+    );
+    return [];
+  });
+}
+
+/**
+ * The suggestions to offer: those with none of their patterns in `existing`,
+ * whatever the targets. So once added, a suggestion stays hidden until every
+ * one of its rules is deleted, and adding it never duplicates a pattern.
+ */
+export function offered(existing: readonly Rule[]): Suggestion[] {
+  const taken = new Set(existing.map((rule) => rule.match));
+  return SUGGESTIONS.filter(
+    (suggestion) => !rulesOf(suggestion).some((rule) => taken.has(rule.match)),
+  );
 }

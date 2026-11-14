@@ -22,8 +22,35 @@ import { matchesUrl } from "./matching.ts";
  * host permissions for it, so this sees precisely the sites the rules cover.
  */
 
-/** tabId → last URL handled. Lost, harmlessly, when the event page unloads. */
+/**
+ * A site can answer a redirect by putting the old address back in the page,
+ * which this module would reload, and so on forever. Nobody taps one link this
+ * often, this fast: a tab reloaded for the same address `MAX_RELOADS` times
+ * running, each within `RUN_GAP_MS` of the one before, is looping, and the
+ * next one is left alone. The page then stays where the site put it.
+ */
+const MAX_RELOADS = 5;
+const RUN_GAP_MS = 10_000;
+
+// Both are lost, harmlessly, when the event page unloads.
+/** tabId → last URL handled. */
 const lastHandled = new Map<number, string>();
+/** tabId → the address last reloaded, how many times running, and when. */
+const reloads = new Map<number, { url: string; count: number; at: number }>();
+
+/** Counts a reload of `url` towards its run, unless the run is already full. */
+function mayReload(tabId: number, url: string): boolean {
+  const now = Date.now();
+  const last = reloads.get(tabId);
+  const count =
+    last !== undefined && last.url === url && now - last.at < RUN_GAP_MS
+      ? last.count + 1
+      : 1;
+  if (count > MAX_RELOADS) return false;
+
+  reloads.set(tabId, { url, count, at: now });
+  return true;
+}
 
 async function handleUrlChange(tabId: number, url: string): Promise<void> {
   const previous = lastHandled.get(tabId);
@@ -35,9 +62,9 @@ async function handleUrlChange(tabId: number, url: string): Promise<void> {
   if (previous === url) return;
 
   const rules = activeRules(await getSites());
-  if (rules.some((rule) => matchesUrl(rule.match, url))) {
-    await browser.tabs.reload(tabId);
-  }
+  if (!rules.some((rule) => matchesUrl(rule.match, url))) return;
+
+  if (mayReload(tabId, url)) await browser.tabs.reload(tabId);
 }
 
 /**
@@ -55,5 +82,6 @@ export function watchTabNavigation(): void {
 
   browser.tabs.onRemoved.addListener((tabId) => {
     lastHandled.delete(tabId);
+    reloads.delete(tabId);
   });
 }

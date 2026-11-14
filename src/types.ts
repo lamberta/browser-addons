@@ -7,8 +7,8 @@ type Branded<T, B extends string> = T & { readonly [brand]: B };
  * anything; a leading `*.` on the host matches the domain and every subdomain.
  * Dots, slashes and query strings are literal, so nothing needs escaping.
  *
- * Branded so it can only be produced by `parseRule`. An unvalidated string
- * cannot reach the redirect engine, which is what keeps loops out.
+ * Branded so that a plain string can't be passed where a pattern is expected.
+ * `parseRule` makes one from input; storage vouches for the ones it saved.
  */
 export type MatchPattern = Branded<string, "MatchPattern">;
 

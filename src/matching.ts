@@ -28,13 +28,23 @@ export function matchesUrl(match: MatchPattern, url: string): boolean {
   return new RegExp(toRegexFilter(match), "i").test(url);
 }
 
-function isAbsoluteHttpUrl(value: string): boolean {
+/** `value` as an http(s) URL, or undefined if it isn't one. */
+function httpUrl(value: string): URL | undefined {
   try {
-    const { protocol } = new URL(value);
-    return protocol === "http:" || protocol === "https:";
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url
+      : undefined;
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+/** `url` as the browser asks for it: the `#fragment` is never sent. */
+function withoutFragment(url: URL): string {
+  const requested = new URL(url);
+  requested.hash = "";
+  return requested.href;
 }
 
 /**
@@ -79,23 +89,33 @@ const withScheme = (target: string): string =>
 /**
  * Either a usable Rule comes out, or a message explaining why not.
  *
+ * A web destination is kept the way the browser writes it, so `x.com` becomes
+ * `https://x.com/`. That is also what makes the loop check sound: it compares
+ * the address the browser will actually ask for, which has that trailing slash
+ * and no `#fragment`.
+ *
  * Catches a rule whose destination matches its own pattern. It does not catch a
  * cycle across several rules — see AGENTS.md.
  */
 export function parseRule(draft: RuleDraft): Result<Rule> {
-  const match = parseMatch(draft.match);
-  if (!match.ok) return match;
+  const parsed = parseMatch(draft.match);
+  if (!parsed.ok) return parsed;
+  const match = parsed.value;
 
-  const target = withScheme(draft.target.trim());
-  if (!isAbsoluteHttpUrl(target) && !isLocalPage(target)) {
+  const typed = draft.target.trim();
+  // A page of ours is never at an http(s) address, so it can't loop.
+  if (isLocalPage(typed)) return ok({ match, target: typed });
+
+  const url = httpUrl(withScheme(typed));
+  if (url === undefined) {
     return err(
       "Enter the destination, e.g. www.youtube.com/feed/subscriptions",
     );
   }
-  if (matchesUrl(match.value, target)) {
+  if (matchesUrl(match, withoutFragment(url))) {
     return err(
       "The destination matches this rule's own pattern, so it would redirect forever.",
     );
   }
-  return ok({ match: match.value, target });
+  return ok({ match, target: url.href });
 }
