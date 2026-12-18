@@ -61,8 +61,10 @@ async function handleUrlChange(tabId: number, url: string): Promise<void> {
   // Asking again would reload forever.
   if (previous === url) return;
 
+  // Matched as DNR will see the reload's request: without its `#fragment`.
+  const requested = url.replace(/#.*/s, "");
   const rules = activeRules(await getSites());
-  if (!rules.some((rule) => matchesUrl(rule.match, url))) return;
+  if (!rules.some((rule) => matchesUrl(rule.match, requested))) return;
 
   if (mayReload(tabId, url)) await browser.tabs.reload(tabId);
 }

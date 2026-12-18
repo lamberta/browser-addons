@@ -95,6 +95,17 @@ test("a site that's off is left out of DNR", async () => {
   assert.deepEqual(destinations(), [subscriptions]);
 });
 
+test("storing the same rules again leaves DNR alone; another destination doesn't", async () => {
+  const before = state.updates;
+  await store({ "reddit.com": off(reddit), "youtube.com": on(youtube) });
+  assert.equal(state.updates, before);
+
+  const elsewhere = { ...youtube, target: "https://www.youtube.com/feed/you" };
+  await store({ "reddit.com": off(reddit), "youtube.com": on(elsewhere) });
+  assert.equal(state.updates, before + 1);
+  assert.deepEqual(destinations(), [elsewhere.target]);
+});
+
 test("malformed sites and rules are dropped, not thrown on", async () => {
   const rule = { match: "c.com/y", target: "https://x.org/" };
   await store({
@@ -186,4 +197,10 @@ test("another tab, another address or a pause starts the count again", async (t)
   t.mock.method(Date, "now", () => now + 11_000);
   await bounce(3, "https://m.youtube.com/shorts/abc", 2);
   assert.equal(reloadsOf(3), 7, "after a pause");
+});
+
+test("an address is matched without its #fragment, as DNR sees the reload", async () => {
+  await store({ "youtube.com": on(youtube) });
+  await visit(5, "https://www.youtube.com/#top");
+  assert.equal(reloadsOf(5), 1);
 });

@@ -35,20 +35,6 @@
       }
     ]
   },
-  "tiktok.com": {
-    "title": "TikTok: open Following instead of For You",
-    "description": "The For You feed goes to videos from accounts you follow.",
-    "rules": [
-      {
-        "match": "www.tiktok.com/",
-        "target": "https://www.tiktok.com/following"
-      },
-      {
-        "match": "www.tiktok.com/foryou*",
-        "target": "https://www.tiktok.com/following"
-      }
-    ]
-  },
   "youtube.com": {
     "title": "YouTube: open Subscriptions instead of Home",
     "description": "The algorithmic home page and Shorts go to your subscriptions.",

@@ -19,7 +19,7 @@ The source is on [GitHub][repo].
 The settings page opens after installing. To open it again, choose
 Redirectional in Firefox's Extensions menu, which on Android is in the main
 menu. Nothing runs until you add a rule: start with a suggestion for Facebook,
-Instagram, TikTok or YouTube, and Firefox asks for access to that site.
+Instagram or YouTube, and Firefox asks for access to that site.
 
 A rule matches an address, over http or https, and either sends you somewhere
 else, such as Wordnik's word of the day, or blocks the page:
@@ -49,6 +49,7 @@ page content, and collects no data.
 ## Develop
 
 Needs macOS or Linux, and Node 20 or newer with its npm (`brew install node`).
+Releases are built with Node 26 and npm 11.
 
 ```sh
 npm ci           # install the versions in package-lock.json

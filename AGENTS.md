@@ -18,8 +18,8 @@ dist/firefox/       the build Firefox loads and Mozilla signs
 ## How it works
 
 - **`storage.local` is the source of truth.** The settings page only writes
-  storage. The background page watches it and rebuilds the whole DNR ruleset;
-  its only write is switching paused sites back on.
+  storage. The background page watches it and rebuilds the whole DNR ruleset
+  when it differs; its only write is switching paused sites back on.
 - **Redirects happen in DNR,** on `main_frame` requests, before the page
   renders. Blocking is a redirect to `/pages/blocked.html`.
 - **In-app navigation gets a reload.** Instagram and YouTube change the URL
@@ -76,7 +76,6 @@ each bundle on a device, desktop and Android, before shipping it.
 - **Instagram.** `?variant=following` is the Following feed. Phones get
   `www.instagram.com` too, so there are no `m.` rules. Its tabs change the URL
   in-app; tested on Android.
-- **TikTok.** Untested on a device.
 - **YouTube.** Phones get `m.youtube.com`, with its own rules. Tested on
   Android.
 

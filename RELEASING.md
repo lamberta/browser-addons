@@ -22,7 +22,9 @@ uses its number up, so the release after it needs the next one.
 
 2. **The first public version goes up by hand.** `npm run release` adds
    versions to a listing that exists; creating the listing takes details the
-   command doesn't send. So, the first time only:
+   command doesn't send. So, the first time only, set `version` in
+   `platform/firefox/manifest.json` to a number the [versions page][versions]
+   doesn't list, commit, and build the upload:
 
    ```sh
    npm test && npm run lint && npm run source
@@ -34,7 +36,11 @@ uses its number up, so the release after it needs the next one.
    `web-ext-artifacts/redirectional-<version>.zip`. Say yes when asked about
    source code and upload `web-ext-artifacts/source.zip`. Then fill in the
    listing: Firefox and Android, the categories, the license (GNU GPL v3 or
-   later), and the [GitHub repo][repo] as the support site.
+   later), and the [GitHub repo][repo] as the support site. Then tag it, as
+   in step 7 below.
+
+   `web-ext sign` can also create the listing, given its details in a file
+   passed with `--amo-metadata`; uploading by hand shows each field instead.
 
 ## Each release
 
@@ -63,11 +69,13 @@ uses its number up, so the release after it needs the next one.
    goes live when Mozilla approves it, which the [versions page][versions]
    shows.
 
-7. **Tag it:** `git tag v1.2.3 && git push --tags`.
+7. **Tag it:** `git tag v1.2.3 && git push origin main v1.2.3`.
 
 ## What to check
 
-On desktop and on a phone, installed over the previous version:
+On desktop and on a phone, installed over the previous version. Also install
+once in a new Firefox profile, with no rules from before: the settings page
+should open, and everything below but the first check should hold.
 
 - The rules from before are still listed, and still redirect.
 - Adding a suggestion asks for access to its site. Its addresses then

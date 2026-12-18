@@ -37,6 +37,8 @@ export function installBrowser({ store = {}, granted = [] } = {}) {
     /** Tab ids, one per `tabs.reload` call. */
     reloads: [],
     optionsOpened: 0,
+    /** How many times the DNR ruleset was written. */
+    updates: 0,
   };
   const changed = event();
   const notify = (changes) =>
@@ -72,6 +74,7 @@ export function installBrowser({ store = {}, granted = [] } = {}) {
       },
       async updateDynamicRules({ removeRuleIds = [], addRules = [] }) {
         await settle(5);
+        state.updates += 1;
         const next = state.dynamic.filter(
           (rule) => !removeRuleIds.includes(rule.id),
         );

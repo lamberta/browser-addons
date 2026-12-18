@@ -34,15 +34,34 @@ function toDnrRule(
   };
 }
 
+/** What sets one of our rules apart; the rest is the same in every rule. */
+const keyOf = (rule: browser.declarativeNetRequest.Rule): string =>
+  JSON.stringify([
+    rule.id,
+    rule.condition.regexFilter,
+    rule.action.redirect?.url,
+  ]);
+
 /**
  * Full replacement rather than a diff. The rule count is tiny, and "storage is
  * the source of truth" is far easier to reason about when the sync is total.
+ *
+ * Skipped when DNR already holds these rules, as it usually does: the
+ * background page resyncs every time it wakes, and tab events wake it often.
  */
 async function replaceAll(rules: readonly Rule[]): Promise<void> {
   const existing = await browser.declarativeNetRequest.getDynamicRules();
+  const wanted = rules.map(toDnrRule);
+  const have = existing.map(keyOf);
+  if (
+    have.length === wanted.length &&
+    wanted.every((rule, index) => keyOf(rule) === have[index])
+  )
+    return;
+
   await browser.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existing.map((rule) => rule.id),
-    addRules: rules.map(toDnrRule),
+    addRules: wanted,
   });
 }
 
