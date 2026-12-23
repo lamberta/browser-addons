@@ -6,8 +6,6 @@
     "moduleResolution": "bundler",
     "types": ["firefox-webext-browser"],
 
-    "rootDir": "src",
-    "outDir": "dist/firefox",
     "rewriteRelativeImportExtensions": true,
     "resolveJsonModule": true,
 
@@ -22,6 +20,5 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
-  },
-  "include": ["src"]
+  }
 }

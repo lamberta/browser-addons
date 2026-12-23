@@ -1,19 +1,14 @@
 # AGENTS.md
 
-Notes for working on Redirectional: what the code can't tell you. Using and
-building it are in `README.md`; publishing a version is in `RELEASING.md`.
+Notes for working on Redirectional: what the code can't tell you. The
+repo's `AGENTS.md` covers the toolchain, style and Firefox lessons every
+add-on shares. Using and building it are in `README.md`; publishing a version
+is in the repo's `RELEASING.md`.
 
-Firefox for desktop and Android, Manifest V3, `browser.*` namespace.
-TypeScript compiled by `tsc`, with no bundler and no runtime dependencies.
+Listed on [Firefox Add-ons][listing]. `public/pages/` holds the pages a rule
+can redirect to, such as `blocked.html`.
 
-```
-public/             shared HTML, CSS and icon, copied as is
-public/pages/       pages a rule can redirect to, e.g. blocked.html
-platform/firefox/   the manifest, the only Firefox-specific file
-src/                TypeScript and suggestions.json
-test/               tests, run in Node against the build
-dist/firefox/       the build Firefox loads and Mozilla signs
-```
+[listing]: https://addons.mozilla.org/firefox/addon/redirectional/
 
 ## How it works
 
@@ -81,30 +76,20 @@ each bundle on a device, desktop and Android, before shipping it.
 
 ## Constraints
 
-- **Site access is per rule.** The manifest has no `host_permissions`. Adding
-  a rule asks for its host, as `*://host/*`, and deleting gives back what no
-  rule needs. Access to all sites is never given back: no rule asks for it,
-  so the user granted it in Firefox's add-ons manager. `requestPermissions`
-  must run inside the click with nothing awaited before it; that's why Import
-  can't ask, and the access banner offers Grant instead.
+- **Site access is per rule.** Adding a rule asks for its host, as
+  `*://host/*`, and deleting gives back what no rule needs. Access to all
+  sites is never given back: no rule asks for it, so the user granted it in
+  Firefox's add-ons manager. Import can't ask, since reading the file is
+  awaited before the sites are known, so the access banner offers Grant
+  instead.
 - **Local pages are stored as paths,** like `/pages/blocked.html`, because
   each install has its own random `moz-extension://` origin; `dnr.ts`
   resolves them. Only `pages/` is web-accessible, and `isLocalPage` accepts
   one file name in it, nothing else.
 - **`MatchPattern` is branded** and only comes from `parseMatch` or the
   storage `isRule` guard. Any other source lets unvalidated strings reach DNR.
-- **Imports in `src/` use `.ts` extensions;** `tsc` rewrites them to `.js`.
-- **`suggestions.json` is a JSON module** (`with { type: "json" }`), so it's
-  bundled and type-checked against `Suggestion`. Firefox supports it from 138.
-- **DNR values are string literals,** like `"main_frame"` and `"redirect"`.
-  Firefox doesn't guarantee the enum objects.
-- **Check Android support for every option, not just every API.** `npm run
-  lint` flags APIs Firefox for Android lacks, but not their arguments: the
-  `tabs.onUpdated` filter is desktop-only, and passing it on Android broke the
-  in-app navigation watcher. MDN's compatibility tables list Android
-  separately.
-- **`strict_min_version` is 142,** the first Android release with
-  `data_collection_permissions`.
+- **`suggestions.json` is a JSON module,** so it's type-checked against
+  `Suggestion`.
 - **`icon.svg` uses the source poster's pixel coordinates,** cropped by
   `viewBox`: a 750×599 reproduction of El Lissitzky's *Beat the Whites with
   the Red Wedge*. Edit in those coordinates.
@@ -120,52 +105,36 @@ each bundle on a device, desktop and Android, before shipping it.
   navigation briefly shows the original page before the reload, which is less
   dependable on Android, where the background has to wake. Back after an
   in-app redirect fires the rule again.
-- **`storage.local`, not `sync`.** Firefox for Android doesn't sync extension
-  data; export and import move rules between devices.
+- **No sync.** Export and import move rules between devices.
 - **No loop detection across rules.** Only a rule whose destination matches
   its own pattern is rejected.
 - **No order among overlapping rules.** Every rule has the same DNR priority,
   so when two patterns match one address, such as `x.com/*` and `x.com/a/*`,
   Firefox decides which applies.
 
-## Toolchain
-
-- **npm stays inside the project.** `.npmrc` keeps the cache in
-  `.npm-cache/` and blocks install scripts, and web-ext runs with
-  `NO_UPDATE_NOTIFIER=1`. Run npm from the project root.
-- **Install warnings come from web-ext's dependencies** and only affect the
-  dev tools. Don't run `npm audit fix --force`; it downgrades web-ext.
-- **Prettier, default settings, pinned version,** over `src/`, including
-  `suggestions.json`, and `test/`. Wrap comments at 80 by hand. HTML, CSS and
-  Markdown are laid out by hand.
-- **Every upload includes the source,** since Mozilla reviews the source of
-  transpiled code. `npm run source` zips an explicit file list, so add any new
-  top-level file the build needs. The README's Develop section is the build
-  instructions reviewers follow, so keep it exact.
-- **A temporary add-on loses its storage when removed** unless
-  `extensions.webextensions.keepStorageOnUninstall` and
-  `extensions.webextensions.keepUuidOnUninstall` are set in `about:config`.
-
-## Other browsers
-
-Firefox is the only target. `public/` and `src/` are shared,
-`platform/<browser>/` holds what differs, and each browser builds into
-`dist/<browser>/`. A Chrome port would need a manifest with
-`background.service_worker` and no `browser_specific_settings`, `chrome.*`
-aliased to `browser.*`, Chrome's types and its own `--outDir`, and Chrome's
-packaging in place of web-ext.
-
 ## Verifying a change
 
-`npm run format`, `npm test` and `npm run lint`, then **Reload** in
-`about:debugging`.
-
-The tests run the built modules in Node, the background page against an
-in-memory `browser` in `test/support.mjs`. They check what the extension does,
-not what Firefox does: permissions, DNR itself and anything on Android still
-need a device, and `RELEASING.md` lists what to try there.
-
-In the extension's console, `browser.storage.local.get()` and
+Beyond the repo's steps: in the extension's console,
+`browser.storage.local.get()` and
 `browser.declarativeNetRequest.getDynamicRules()` should agree; if they don't,
 look at `dnr.ts` or its listener. `browser.storage.local.clear()` and a Reload
 start from nothing.
+
+## Before a release
+
+On desktop and on a phone, installed over the previous version. Also install
+once in a new Firefox profile, with no rules from before: the settings page
+should open, and everything below but the first check should hold.
+
+- The rules from before are still listed, and still redirect.
+- Adding a suggestion asks for access to its site. Its addresses then
+  redirect when typed, and when reached by tapping around inside the site,
+  such as Instagram's Reels tab or YouTube's Shorts.
+- A rule set to "block it" shows the blocked page.
+- A site switches off, shows when it's back on, and switches on again.
+- A rule deletes straight away; a site asks first.
+- Export on one device, Import on the other, then Grant access.
+- After restarting Firefox the rules still apply.
+
+A suggestion that's new or changed needs the second check on both, since a
+site can send a destination straight back (see Suggested sites).

@@ -1,0 +1,17 @@
+{
+  "name": "redirectional",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "rm -rf dist/firefox && mkdir -p dist && cp -R public dist/firefox && cp platform/firefox/manifest.json dist/firefox/ && tsc",
+    "check": "tsc --noEmit",
+    "format": "prettier --write src test",
+    "lint": "NO_UPDATE_NOTIFIER=1 web-ext lint --source-dir dist/firefox",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "source": "sh ../scripts/source.sh \"$npm_package_name\"",
+    "upload": "npm test && npm run lint && npm run source && NO_UPDATE_NOTIFIER=1 web-ext sign --source-dir dist/firefox --upload-source-code web-ext-artifacts/source.zip",
+    "release": "npm run upload -- --channel listed --approval-timeout 0",
+    "sign": "npm run upload -- --channel unlisted"
+  }
+}

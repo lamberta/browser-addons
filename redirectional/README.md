@@ -12,7 +12,7 @@ Get Redirectional from [Firefox Add-ons][listing], on desktop or Android.
 The source is on [GitHub][repo].
 
 [listing]: https://addons.mozilla.org/firefox/addon/redirectional/
-[repo]: https://github.com/lamberta/redirectional
+[repo]: https://github.com/lamberta/browser-addons
 
 ## Use
 
@@ -51,8 +51,16 @@ page content, and collects no data.
 Needs macOS or Linux, and Node 20 or newer with its npm (`brew install node`).
 Releases are built with Node 26 and npm 11.
 
+Redirectional is one folder in a repo of add-ons that share their dev tools.
+Install them once, at the top of the repo or of the source zip:
+
 ```sh
 npm ci           # install the versions in package-lock.json
+```
+
+Then, in this folder:
+
+```sh
 npm run build    # build into dist/firefox/
 npm test         # build, then run the tests
 npm run format   # format src/ and test/ with Prettier
@@ -70,5 +78,6 @@ restarts, and its rules go with it.
 Suggestions live in `src/suggestions.json`: one bundle per site, each with a
 title, a description and its rules. `npm test` checks them.
 
-Publishing a version is in [RELEASING.md](RELEASING.md), and design notes are
-in [AGENTS.md](AGENTS.md).
+Publishing a version is in the repo's [RELEASING.md](../RELEASING.md). Design
+notes are in [AGENTS.md](AGENTS.md), and those shared by every add-on in the
+repo's [AGENTS.md](../AGENTS.md).
